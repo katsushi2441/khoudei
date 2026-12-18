@@ -270,6 +270,19 @@ function head_html($title, $desc, $canon, $ld_extra = null) {
     echo '</nav></div></header><main><div class="wrap">';
 }
 
+// 事業所名・地域名で検索して来るのは、通う先・入る先を探している家族が多い。家族向けに電子書籍『放課後等デイサービスの選び方』を1枠出す。
+// 当社の公開先でだけ出す（2026-12-19）。効果は exdirect の計測で ref=khoudei-<場所>-book を数える。
+function book_box($where) {
+    if (($_SERVER['HTTP_HOST'] ?? '') !== 'kurage.exbridge.jp') return;
+    $u = 'https://www.exdirect.net/mind/houkago-day#ref=khoudei-' . $where . '-book';
+    echo '<a href="' . h($u) . '" class="panel" style="display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;border:2px solid #ecd9a6;background:#fffaf0">'
+       . '<img src="https://www.exdirect.net/mind/pub/houkago-day/cover.jpg" alt="電子書籍『放課後等デイサービスの選び方』の表紙" width="72" height="115" loading="lazy" style="width:72px;height:auto;flex:none;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.15)">'
+       . '<span style="display:block"><span style="display:block;font-size:12px;font-weight:700;color:#7a5a00">ご家族向けの電子書籍</span>'
+       . '<span style="display:block;font-size:17px;font-weight:800;color:var(--ink);margin:2px 0 4px">放課後等デイサービスの選び方</span>'
+       . '<span style="display:block;font-size:13.5px;line-height:1.7">児童発達支援との違い、受給者証と障害児支援利用計画の手続き、費用の上限、療育の中身の見方、見学と体験で聞くこと、学校との連携を、こども家庭庁のガイドラインと全国の公表データをもとにまとめました。AI に読ませて、候補の比較や見学の質問づくりにも使えます。</span>'
+       . '<span style="display:inline-block;margin-top:6px;font-size:13.5px;font-weight:700;color:var(--teal)">本の中身を見る ▸</span></span></a>';
+}
+
 function foot_html() {
     global $SELF, $META, $LATEST;
     echo '</div></main><footer><div class="wrap">';
@@ -510,6 +523,7 @@ if (preg_match('#^office/(\d+)$#', $path, $m)) {
     if (!$shown) { echo '<p class="lead">半径5km以内に、ほかの事業所は公表データにありません。</p>'; }
     echo '<p><a class="btn ghost" href="' . h($SELF . '/city/' . rawurlencode($o['pref']) . '/' . rawurlencode($o['city_key'])) . '">'
        . h($o['pref'] . $o['city_key']) . 'の放課後等デイ・児童発達支援をまとめて見る</a></p>';
+    book_box('office');
     foot_html();
     exit;
 }
@@ -605,6 +619,7 @@ if (preg_match('#^pref/([^/]+)$#', $path, $m)) {
     echo '</tbody></table></div><p class="src">列は左から 放デイ（放課後等デイサービス）・児発（児童発達支援）・保育所等訪問・障害児相談・居宅訪問型・医療型です。</p></div>';
     echo '<h2>住所から、通える事業所を探す</h2>';
     search_form($pref);
+    book_box('pref');
     foot_html();
     exit;
 }
@@ -747,6 +762,7 @@ if (preg_match('#^city/([^/]+)/([^/]+)(?:/([^/]+))?$#', $path, $m)) {
     }
     echo '<h2>住所から、通える事業所を探す</h2>';
     search_form($place);
+    book_box('city');
     foot_html();
     exit;
 }
@@ -994,4 +1010,5 @@ if ($q !== '') {
     }
     echo '</p></div>';
 }
+book_box($q !== '' ? 'search' : 'top');
 foot_html();
