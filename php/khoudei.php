@@ -3,7 +3,7 @@
  * Kurage 放課後等デイサービスナビ（khoudei）— PHP 1枚 + SQLite で動く。
  *
  * 住所を入れると、近くの放課後等デイサービス・児童発達支援・保育所等訪問支援・
- * 障害児相談支援の事業所を距離順に返す。定員・営業時間・電話・サイトつき。
+ * 障害児相談支援・居宅訪問型児童発達支援・医療型児童発達支援の事業所を距離順に返す。定員・営業時間・電話・サイトつき。
  * 市区町村ごとに、公表件数の推移と「前は載っていたのに、いまは載っていない事業所」も出す。
  *
  * 出どころは WAM NET（独立行政法人福祉医療機構）の障害福祉サービス等情報公表システムの
@@ -61,6 +61,12 @@ function n($v) { return number_format((int)$v); }
 
 /** 202603 → 2026年3月末 */
 function tp_label($tp) { return substr($tp, 0, 4) . '年' . (int)substr($tp, 4) . '月末'; }
+/** 202111 と 202609 → 「4年10か月」。期間を手で書かない（時点が増えるたびに古くなる）。 */
+function tp_span($from, $to) {
+    $m = ((int)substr($to, 0, 4) - (int)substr($from, 0, 4)) * 12 + (int)substr($to, 4) - (int)substr($from, 4);
+    $y = intdiv($m, 12); $r = $m % 12;
+    return ($y ? $y . '年' : '') . ($r === 6 && $y ? '半' : ($r ? $r . 'か月' : ''));
+}
 
 /** 住所を 都道府県 と 市区町村 に割る。政令市は区ではなく市（名古屋市瑞穂区→名古屋市）。 */
 function split_address($addr) {
@@ -175,7 +181,7 @@ function national($db, $LATEST) {
 
 // ── 画面の部品 ─────────────────────────────────────────
 function head_html($title, $desc, $canon, $ld_extra = null) {
-    global $SELF, $SITE, $OGP, $META, $LATEST, $NAT;
+    global $SELF, $SITE, $OGP, $META, $LATEST, $NAT, $TPS;
     $base = 'https://kurage.exbridge.jp' . $SELF;
     echo '<!doctype html><html lang="ja"><head><meta charset="utf-8">';
     echo '<meta name="viewport" content="width=device-width,initial-scale=1">';
@@ -223,7 +229,7 @@ function head_html($title, $desc, $canon, $ld_extra = null) {
         array('@type' => 'WebApplication', 'name' => $SITE,
               'url' => $base . '/', 'applicationCategory' => 'GovernmentApplication',
               'operatingSystem' => 'Web', 'inLanguage' => 'ja',
-              'description' => '住所を入れると、近くの放課後等デイサービス・児童発達支援・保育所等訪問支援・障害児相談支援の事業所を距離順に返します。定員・営業時間・連絡先つき。',
+              'description' => '住所を入れると、近くの放課後等デイサービス・児童発達支援・保育所等訪問支援・障害児相談支援・居宅訪問型児童発達支援・医療型児童発達支援の事業所を距離順に返します。定員・営業時間・連絡先つき。',
               'offers' => array('@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'JPY'),
               'publisher' => array('@type' => 'Organization', 'name' => '株式会社エクスブリッジ', 'url' => 'https://exbridge.jp/')),
         array('@type' => 'Dataset',
@@ -243,7 +249,7 @@ function head_html($title, $desc, $canon, $ld_extra = null) {
             array('@type' => 'Question', 'name' => '事業所の空き状況は分かりますか',
                   'acceptedAnswer' => array('@type' => 'Answer', 'text' => '分かりません。空き状況は公表データに含まれていないためです。このサイトが出すのは定員（1日あたりの利用定員）で、いま何人受け入れられるかではありません。空きは各事業所へ直接お問い合わせください。利用には市区町村の受給者証が必要です。')),
             array('@type' => 'Question', 'name' => '近所の放課後等デイサービスは増えていますか、減っていますか',
-                  'acceptedAnswer' => array('@type' => 'Answer', 'text' => '市区町村ごとに、2021年11月末から半年ごとの公表件数と、前は載っていて今は載っていない事業所の一覧を出しています。全国の公表件数は4年半で1.7倍に増えていますが、これには自治体の登録が進んだぶんも混ざるため、事業所数がそのまま増えたとは書きません。また消えた理由（廃止・指定の取消・登録の更新漏れなど）も公表されていないため「廃止した」とは書きません。')),
+                  'acceptedAnswer' => array('@type' => 'Answer', 'text' => '市区町村ごとに、2021年11月末から半年ごとの公表件数と、前は載っていて今は載っていない事業所の一覧を出しています。全国の放課後等デイサービスの公表件数は' . tp_span($TPS[0], $LATEST) . 'で' . (isset($NAT['series']['放課後等デイサービス'][$TPS[0]], $NAT['series']['放課後等デイサービス'][$LATEST]) && $NAT['series']['放課後等デイサービス'][$TPS[0]] ? number_format($NAT['series']['放課後等デイサービス'][$LATEST] / $NAT['series']['放課後等デイサービス'][$TPS[0]], 2) : '—') . '倍に増えていますが、これには自治体の登録が進んだぶんも混ざるため、事業所数がそのまま増えたとは書きません。また消えた理由（廃止・指定の取消・登録の更新漏れなど）も公表されていないため「廃止した」とは書きません。')),
             array('@type' => 'Question', 'name' => 'データはどこから取っていますか',
                   'acceptedAnswer' => array('@type' => 'Answer', 'text' => 'WAM NET（独立行政法人福祉医療機構）の障害福祉サービス等情報公表システムのオープンデータです。営利・非営利を問わず二次利用できると明記された公開データで、毎年3月末・9月末に更新されます。')))),
     );
@@ -385,10 +391,14 @@ if ($path === 'robots.txt') {
     exit;
 }
 
-// サイトマップの lastmod。**データベースの更新日**を使う（毎回 now を入れない）。
+// サイトマップの lastmod。**データの時点**を使う（毎回 now を入れない）。
 // 2026-09-22 実測: kurage.exbridge.jp のサイトマップ索引29本・143,563URLのうち、
 // Google が取得していたのは lastmod を持つ3本だけだった。残り26本は lastmod ゼロ。
-$LASTMOD = gmdate('Y-m-d', @filemtime($DB_PATH) ?: time());
+// 2026-12-19: ファイルの更新日（FTP で送るたびに変わる）をやめ、**データの時点の月末**（202609 → 2026-09-30）にする。
+// 同じ型の他のナビ製品と同じ考え方。1970年より前は出さない（出せないときは lastmod を付けない）。
+$LASTMOD = preg_match('/^(\d{4})(\d{2})$/', (string)$LATEST, $lm) && (int)$lm[1] >= 1970 && (int)$lm[2] >= 1 && (int)$lm[2] <= 12
+    ? gmdate('Y-m-t', gmmktime(0, 0, 0, (int)$lm[2], 1, (int)$lm[1])) : '';
+$LM_TAG = $LASTMOD !== '' ? '<lastmod>' . $LASTMOD . '</lastmod>' : '';
 
 if ($path === 'sitemap.xml' || preg_match('#^sitemap-(\d+)\.xml$#', $path, $sm)) {
     header('Content-Type: application/xml; charset=utf-8');
@@ -397,31 +407,31 @@ if ($path === 'sitemap.xml' || preg_match('#^sitemap-(\d+)\.xml$#', $path, $sm))
         $n = (int)$db->query('SELECT count(*) FROM offices')->fetchColumn();
         $pages = (int)ceil($n / $per);
         echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-        echo '<sitemap><loc>' . h($base . '/sitemap-0.xml') . '</loc><lastmod>' . $LASTMOD . '</lastmod></sitemap>';
-        for ($i = 1; $i <= $pages; $i++) { echo '<sitemap><loc>' . h($base . '/sitemap-' . $i . '.xml') . '</loc><lastmod>' . $LASTMOD . '</lastmod></sitemap>'; }
+        echo '<sitemap><loc>' . h($base . '/sitemap-0.xml') . '</loc>' . $LM_TAG . '</sitemap>';
+        for ($i = 1; $i <= $pages; $i++) { echo '<sitemap><loc>' . h($base . '/sitemap-' . $i . '.xml') . '</loc>' . $LM_TAG . '</sitemap>'; }
         echo '</sitemapindex>';
         exit;
     }
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
     if ((int)$sm[1] === 0) {
         foreach (array('/', '/gone', '/data', '/about') as $u) {
-            echo '<url><loc>' . h($base . $u) . '</loc><lastmod>' . $LASTMOD . '</lastmod><changefreq>monthly</changefreq></url>';
+            echo '<url><loc>' . h($base . $u) . '</loc>' . $LM_TAG . '<changefreq>monthly</changefreq></url>';
         }
-        foreach ($PREFS as $pp) { echo '<url><loc>' . h($base . '/pref/' . rawurlencode($pp)) . '</loc><lastmod>' . $LASTMOD . '</lastmod><changefreq>monthly</changefreq></url>'; }
+        foreach ($PREFS as $pp) { echo '<url><loc>' . h($base . '/pref/' . rawurlencode($pp)) . '</loc>' . $LM_TAG . '<changefreq>monthly</changefreq></url>'; }
         $st = $db->query('SELECT DISTINCT pref, city_key FROM offices ORDER BY pref, city_key');
         foreach ($st as $r) {
-            echo '<url><loc>' . h($base . '/city/' . rawurlencode($r['pref']) . '/' . rawurlencode($r['city_key'])) . '</loc><lastmod>' . $LASTMOD . '</lastmod><changefreq>monthly</changefreq></url>';
+            echo '<url><loc>' . h($base . '/city/' . rawurlencode($r['pref']) . '/' . rawurlencode($r['city_key'])) . '</loc>' . $LM_TAG . '<changefreq>monthly</changefreq></url>';
         }
         // 政令市・東京23区は区ページも索引に入れる（「名古屋市中区 放課後等デイサービス」で探す人が多い）
         $st = $db->query('SELECT DISTINCT pref, city_key, city FROM offices WHERE city <> city_key ORDER BY pref, city_key, city');
         foreach ($st as $r) {
-            echo '<url><loc>' . h($base . '/city/' . rawurlencode($r['pref']) . '/' . rawurlencode($r['city_key']) . '/' . rawurlencode($r['city'])) . '</loc><lastmod>' . $LASTMOD . '</lastmod><changefreq>monthly</changefreq></url>';
+            echo '<url><loc>' . h($base . '/city/' . rawurlencode($r['pref']) . '/' . rawurlencode($r['city_key']) . '/' . rawurlencode($r['city'])) . '</loc>' . $LM_TAG . '<changefreq>monthly</changefreq></url>';
         }
     } else {
         $off = ($sm[1] - 1) * $per;
         $st = $db->prepare('SELECT id FROM offices ORDER BY id LIMIT ? OFFSET ?');
         $st->execute(array($per, $off));
-        foreach ($st as $r) { echo '<url><loc>' . h($base . '/office/' . $r['id']) . '</loc><lastmod>' . $LASTMOD . '</lastmod><changefreq>yearly</changefreq></url>'; }
+        foreach ($st as $r) { echo '<url><loc>' . h($base . '/office/' . $r['id']) . '</loc>' . $LM_TAG . '<changefreq>yearly</changefreq></url>'; }
     }
     echo '</urlset>';
     exit;
@@ -530,7 +540,7 @@ if (preg_match('#^pref/([^/]+)$#', $path, $m)) {
 
     $title = $pref . 'の放課後等デイサービス・児童発達支援 事業所一覧（市区町村別・' . n($total) . 'か所）';
     $desc = $pref . 'の放課後等デイサービス' . n($a) . 'か所、児童発達支援' . n($b) . 'か所など計' . n($total) . 'か所を市区町村別にまとめました。'
-          . '定員・住所・電話つき。2024年3月末より後に公表データから消えた事業所は' . n($gone_after) . '件。' . tp_label($LATEST) . '時点。';
+          . '定員・住所・電話つき。公表データから消えた事業所のうち、最後に公表されたのが2024年3月末以降のものは' . n($gone_after) . '件。' . tp_label($LATEST) . '時点。';
     head_html($title . '｜' . $SITE, $desc, '/pref/' . rawurlencode($pref));
     echo '<h1>' . h($pref) . 'の放課後等デイ・児童発達支援</h1>';
     echo '<p class="lead">' . h(tp_label($LATEST)) . '時点で公表されている事業所を市区町村別にまとめました。</p>';
@@ -563,11 +573,11 @@ if (preg_match('#^pref/([^/]+)$#', $path, $m)) {
     if ($gone_n) {
         echo '<h2>公表データから消えた事業所</h2>';
         echo '<p class="lead">' . h($pref) . 'では、これまでに<strong>' . n($gone_n) . '件</strong>が公表データから消えています'
-           . '（うち2024年3月末より後が' . n($gone_after) . '件）。<strong>消えた理由は公表されていません。</strong></p>';
+           . '（うち最後に公表されたのが2024年3月末以降のものが' . n($gone_after) . '件）。<strong>消えた理由は公表されていません。</strong></p>';
         $capq = $db->prepare("SELECT sum(capacity) FROM gone WHERE pref=? AND last_tp>='202403'");
         $capq->execute(array($pref));
         $cap_gone = (int)$capq->fetchColumn();
-        if ($cap_gone) { echo '<p class="lead">2024年3月末より後に消えた事業所の定員を足すと<strong>' . n($cap_gone) . '人分</strong>です（最後に公表されたときの定員の合計で、そこで働いていた人数ではありません）。</p>'; }
+        if ($cap_gone) { echo '<p class="lead">最後に公表されたのが2024年3月末以降の、消えた事業所の定員を足すと<strong>' . n($cap_gone) . '人分</strong>です（最後に公表されたときの定員の合計で、通っていた子どもの人数ではありません）。</p>'; }
         echo '<div class="tscroll"><table class="t"><thead><tr><th>最後に公表された時点</th><th>種別</th><th>事業所名</th><th class="n">定員</th><th>所在</th></tr></thead><tbody>';
         $st = $db->prepare('SELECT kind, name, city, capacity, last_tp FROM gone WHERE pref=? ORDER BY last_tp DESC, city, kind, name LIMIT 300');
         $st->execute(array($pref));
@@ -697,11 +707,11 @@ if (preg_match('#^city/([^/]+)/([^/]+)(?:/([^/]+))?$#', $path, $m)) {
             $recent = 0;
             foreach ($s['gone'] as $g) { if ($g['last_tp'] >= '202403') { $recent++; } }
             echo '<p class="lead">前の時点には載っていて、' . h(tp_label($LATEST)) . '時点には載っていない事業所です。'
-               . '2024年3月末より後に消えたのは<strong>' . n($recent) . '件</strong>です。'
+               . 'そのうち最後に公表されたのが2024年3月末以降のものは<strong>' . n($recent) . '件</strong>です。'
                . '<strong>消えた理由は公表されていません</strong>（廃止・指定の取消・登録の更新漏れなど、どれかは分かりません）。</p>';
             $cap_gone = 0;
             foreach ($s['gone'] as $g) { if ($g['last_tp'] >= '202403') { $cap_gone += (int)$g['capacity']; } }
-            if ($cap_gone) { echo '<p class="lead">2024年3月末より後に消えた事業所の定員を足すと<strong>' . n($cap_gone) . '人分</strong>です（最後に公表されたときの定員の合計で、そこで働いていた人数ではありません）。</p>'; }
+            if ($cap_gone) { echo '<p class="lead">最後に公表されたのが2024年3月末以降の、消えた事業所の定員を足すと<strong>' . n($cap_gone) . '人分</strong>です（最後に公表されたときの定員の合計で、通っていた子どもの人数ではありません）。</p>'; }
             echo '<div class="tscroll"><table class="t"><thead><tr><th>最後に公表された時点</th><th>種別</th><th>事業所名</th><th class="n">定員</th><th>所在</th></tr></thead><tbody>';
             foreach ($s['gone'] as $g) {
                 echo '<tr><td>' . h(tp_label($g['last_tp'])) . '</td><td>' . h($g['kind']) . '</td><td>' . h($g['name']) . '</td>'
@@ -763,10 +773,10 @@ if ($path === 'gone') {
         echo '</tr>';
     }
     echo '</tbody></table></div>';
-    echo '<p class="src">「2024年3月末」の行は、2024年3月末時点を最後に公表データから消えた事業所の数です（2024年度に消えたもの）。</p>';
+    echo '<p class="src">「2024年3月末」の行は、2024年3月末時点の公表を最後に、次の時点（2024年9月末）から公表データに載っていない事業所の数です。</p>';
 
-    echo '<h2>都道府県別（2024年3月末時点より後に消えたもの）</h2>';
-    echo '<p class="lead">障害福祉サービスの報酬改定は2024年4月に行われました。その前後で分けて数えています。</p>';
+    echo '<h2>都道府県別（最後に公表されたのが2024年3月末以降のもの）</h2>';
+    echo '<p class="lead">最後に公表された時点が2024年3月末以降か、それより前かで分けて数えています（2024年3月末以降＝2024年9月末以降の公表から消えたもの）。</p>';
     $before = array(); $after = array(); $cap_after = array();
     $st = $db->query("SELECT pref, kind, last_tp, count(*) n, sum(capacity) cap FROM gone GROUP BY pref, kind, last_tp");
     foreach ($st as $r) {
@@ -786,13 +796,13 @@ if ($path === 'gone') {
                         'cap' => isset($cap_after[$p]) ? $cap_after[$p] : 0, 'all' => array_sum($kk));
     }
     usort($rows, function ($x, $y) { return $y['a_after'] - $x['a_after']; });
-    echo '<div class="tscroll"><table class="t"><thead><tr><th>都道府県</th><th class="n">放デイ（2024年度以降）</th><th class="n">その定員の合計</th><th class="n">放デイ（それ以前）</th><th class="n">4種別の合計</th></tr></thead><tbody>';
+    echo '<div class="tscroll"><table class="t"><thead><tr><th>都道府県</th><th class="n">放デイ（最後の公表が2024年3月末以降）</th><th class="n">その定員の合計</th><th class="n">放デイ（それより前）</th><th class="n">' . count($KINDS) . '種別の合計（2024年3月末以降）</th></tr></thead><tbody>';
     foreach ($rows as $r) {
         echo '<tr><td><a href="' . h($SELF . '/pref/' . rawurlencode($r['pref'])) . '">' . h($r['pref']) . '</a></td><td class="n">' . n($r['a_after'])
            . '</td><td class="n">' . ($r['cap'] ? n($r['cap']) : '—') . '</td><td class="n">' . n($r['a_before']) . '</td><td class="n">' . n($r['all']) . '</td></tr>';
     }
     echo '</tbody></table></div>';
-    echo '<p class="src">定員は、その事業所が最後に公表されたときの定員の合計です。<strong>そこで働いていた人数ではありません。</strong></p>';
+    echo '<p class="src">定員は、その事業所が最後に公表されたときの定員の合計です。<strong>通っていた子どもの人数ではありません。</strong>' . count($KINDS) . '種別＝' . h(implode('・', $KINDS)) . '。</p>';
     echo '<p><a class="btn ghost" href="' . h($SELF . '/data/gone.csv') . '">消えた事業所の一覧をCSVで取る</a></p>';
     echo '<h2>市区町村ごとに見る</h2>';
     search_form();
@@ -829,7 +839,7 @@ if ($path === 'about') {
         'データの出どころ、分かること、分からないことを書いています。空き状況は公表されていないため扱いません。', '/about');
     echo '<h1>このサイトについて</h1>';
     echo '<div class="panel"><h3>何が分かるか</h3><ul class="plain">'
-       . '<li>住所から、通える範囲にある放課後等デイサービス・児童発達支援・保育所等訪問支援・障害児相談支援の事業所（距離順）</li>'
+       . '<li>住所から、通える範囲にある放課後等デイサービス・児童発達支援・保育所等訪問支援・障害児相談支援・居宅訪問型児童発達支援・医療型児童発達支援の' . count($KINDS) . '種別の事業所（距離順）</li>'
        . '<li>それぞれの定員・所在地・電話・営業時間・事業所のサイト</li>'
        . '<li>市区町村ごとの公表件数の推移と、公表データから消えた事業所</li>'
        . '</ul></div>';
@@ -873,19 +883,19 @@ $ward_here = ($q !== '' && $g) ? ward_of($g['title'], $ck) : '';
 $place_here = $pref . ($ward_here ? $ward_here : $ck);
 if ($q !== '' && $pref && $ck) {
     $title = $place_here . 'の放課後等デイサービス・児童発達支援を住所から探す（近い順）';
-    $desc = $place_here . 'の近くにある放課後等デイサービス・児童発達支援・保育所等訪問支援・障害児相談支援を、距離順に定員つきで表示しました。'
+    $desc = $place_here . 'の近くにある放課後等デイサービス・児童発達支援・保育所等訪問支援・障害児相談支援などを、距離順に定員つきで表示しました。'
           . tp_label($LATEST) . '時点の公表データ。空き状況は各事業所へお問い合わせください。';
 } else {
     // **題名は全角32字以内。** head_html が '｜' . $SITE を足すので、ここは短くする。
     $title = '放課後等デイサービスを住所から探す';
-    $desc = '住所を入れると、通える範囲の放課後等デイサービス' . n($na) . 'か所・児童発達支援' . n($nb) . 'か所・保育所等訪問支援・障害児相談支援を距離順に表示します。'
+    $desc = '住所を入れると、通える範囲の放課後等デイサービス' . n($na) . 'か所・児童発達支援' . n($nb) . 'か所・保育所等訪問支援・障害児相談支援などを距離順に表示します。'
           . '市区町村ごとの公表件数の推移と、公表データから消えた事業所も見られます。国のオープンデータのみ使用。';
 }
 head_html($title . '｜' . $SITE, $desc, '/');
 
 echo '<h1>' . ($q !== '' ? h(($pref && $ck) ? $place_here . 'の放課後等デイ・児童発達支援' : '検索結果') : '放課後等デイサービス・児童発達支援を住所から探す') . '</h1>';
 if ($q === '') {
-    echo '<p class="lead">住所を入れると、通える範囲にある放課後等デイサービス・児童発達支援・保育所等訪問支援・障害児相談支援を近い順に出します。'
+    echo '<p class="lead">住所を入れると、通える範囲にある放課後等デイサービス・児童発達支援・保育所等訪問支援・障害児相談支援などを近い順に出します。'
        . '国が公開しているデータだけを使っています。<strong>空き状況は公表されていないので扱いません</strong>'
        . '（画面の定員は1日あたりの利用定員で、いま空いている人数ではありません）。利用には市区町村の受給者証が要ります。</p>';
 }
@@ -920,7 +930,7 @@ if ($q !== '') {
         if (count($cs['gone'])) {
             $recent = 0;
             foreach ($cs['gone'] as $gg) { if ($gg['last_tp'] >= '202403') { $recent++; } }
-            echo '<p style="margin:14px 0 0">' . h($pref . $ck) . 'では、2024年3月末より後に<strong>' . n($recent) . '件</strong>が公表データから消えています'
+            echo '<p style="margin:14px 0 0">' . h($pref . $ck) . 'では、最後に公表されたのが2024年3月末以降の<strong>' . n($recent) . '件</strong>が公表データから消えています'
                . '（全期間で' . n(count($cs['gone'])) . '件）。理由は公表されていません。</p>';
         }
         echo '<p style="margin:10px 0 0">';
@@ -955,7 +965,7 @@ if ($q !== '') {
     $first_tp = $TPS[0];
     $n_first = isset($ser[$first_tp]) ? $ser[$first_tp] : 0;
     $n_last = isset($ser[$LATEST]) ? $ser[$LATEST] : 0;
-    echo '<h2>この4年半で、どれだけ増えたか</h2>';
+    echo '<h2>この' . h(tp_span($first_tp, $LATEST)) . 'で、どれだけ増えたか</h2>';
     echo '<div class="panel">';
     if ($n_first && $n_last) {
         echo '<div class="grid">';
@@ -963,11 +973,11 @@ if ($q !== '') {
         echo '<div class="card"><div class="k">' . h(tp_label($LATEST)) . '</div><div class="v">' . n($n_last) . '<span style="font-size:14px">か所</span></div>'
            . '<div class="s">' . number_format($n_last / $n_first, 2) . '倍</div></div>';
         echo '<div class="card lv2"><div class="k">同じ期間に公表データから消えた</div><div class="v">' . n($sum_after + $sum_before) . '<span style="font-size:14px">か所</span></div>'
-           . '<div class="s">2024年3月末より後が ' . n($sum_after) . '（定員 ' . n($cap_after) . '人分）</div></div>';
+           . '<div class="s">最後の公表が2024年3月末以降のもの ' . n($sum_after) . '（定員 ' . n($cap_after) . '人分）</div></div>';
         echo '</div>';
         echo '<p style="margin:12px 0 0"><strong>増えた側だけを見ると、この分野の動きは分かりません。</strong>'
            . '公表件数は増え続けていますが、同じ期間に消えた事業所も増えています。'
-           . '2024年3月末時点より後に消えたのは<strong>' . n($sum_after) . '件</strong>（定員' . n($cap_after) . '人分）、それ以前は' . n($sum_before) . '件でした。</p>';
+           . '最後に公表されたのが2024年3月末以降のものは<strong>' . n($sum_after) . '件</strong>（定員' . n($cap_after) . '人分）、それより前は' . n($sum_before) . '件でした。</p>';
     }
     echo '<p class="src"><strong>公表件数が増えた＝事業所が増えた、ではありません。</strong>自治体の登録が進んだぶんが混ざります。'
        . 'また、消えた理由は公表されていないため「廃止した」とは書きません。消えたという事実だけを数えています。'
