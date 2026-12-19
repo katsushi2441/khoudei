@@ -13,7 +13,7 @@
   利用条件: ページに「営利目的、非営利目的を問わず二次利用可能」と明記（オープンデータ）。
   出典表示は画面の脚注で出す。
 
-落とし先は /mnt/data/kshuro/raw（ルートディスクを圧迫させない）。取得済みは飛ばす。
+落とし先は環境変数 KHOUDEI_RAW_DIR（既定 /mnt/data/khoudei/raw）。取得済みは飛ばす。
 """
 from __future__ import annotations
 

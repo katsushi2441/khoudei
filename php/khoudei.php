@@ -90,7 +90,7 @@ function ward_of($addr, $city_key) {
 /** 国土地理院の住所検索。表記をそろえ、緯度経度も取る。落ちたら座標なしで続ける。 */
 function geocode($q, $GSI) {
     $out = array('title' => $q, 'lat' => null, 'lon' => null, 'ok' => false);
-    $ctx = stream_context_create(array('http' => array('timeout' => 6, 'header' => "User-Agent: kshuro/1.0\r\n")));
+    $ctx = stream_context_create(array('http' => array('timeout' => 6, 'header' => "User-Agent: khoudei/1.0\r\n")));
     $raw = @file_get_contents($GSI . '?q=' . rawurlencode($q), false, $ctx);
     if ($raw === false) return $out;
     $items = json_decode($raw, true);
@@ -477,8 +477,7 @@ if (preg_match('#^office/(\d+)$#', $path, $m)) {
     $st->execute(array((int)$m[1]));
     $o = $st->fetch();
     if (!$o) { http_response_code(404); head_html('見つかりません｜' . $SITE, '指定された事業所は見つかりませんでした。', '/'); echo '<h1>見つかりません</h1><p class="lead">この番号の事業所は公表データにありません。</p>'; search_form(); foot_html(); exit; }
-    // kghome と同じ形にする（2026-12-18）。検索は事業所名で来て、知りたいのは電話と住所。
-    // kghome は「電話番号・住所・運営法人」の題名で28日 5,544クリック、khoudei は「定員・住所・連絡先」で62クリックだった。
+    // 題名は「電話番号・住所・運営法人」（2026-12-18）。検索は事業所名で来て、知りたいのは電話と住所。
     $title = $o['name'] . '（' . $o['kind'] . '・' . $o['pref'] . $o['city'] . '）の電話番号・住所・運営法人';
     $desc = '「' . $o['name'] . '」（' . $o['kind'] . '）の電話は' . ($o['tel'] ? $o['tel'] : '掲載なし') . '。住所は'
           . $o['pref'] . $o['city'] . $o['addr'] . '。'

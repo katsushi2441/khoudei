@@ -102,7 +102,7 @@ def schema(conn: sqlite3.Connection) -> None:
     DROP TABLE IF EXISTS offices;
     CREATE TABLE offices (
       id INTEGER PRIMARY KEY,
-      kind TEXT NOT NULL,              -- 就労継続支援A型 など
+      kind TEXT NOT NULL,              -- 放課後等デイサービス など
       office_no TEXT,                  -- 事業所番号（従たる事業所は同じ番号を共有する）
       name TEXT NOT NULL, name_kana TEXT, name_core TEXT,
       corp TEXT, corp_no TEXT, corp_url TEXT,
