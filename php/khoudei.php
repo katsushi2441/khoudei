@@ -281,6 +281,8 @@ function book_box($where) {
        . '<span style="display:block;font-size:17px;font-weight:800;color:var(--ink);margin:2px 0 4px">放課後等デイサービスの選び方</span>'
        . '<span style="display:block;font-size:13.5px;line-height:1.7">児童発達支援との違い、受給者証と障害児支援利用計画の手続き、費用の上限、療育の中身の見方、見学と体験で聞くこと、学校との連携を、こども家庭庁のガイドラインと全国の公表データをもとにまとめました。AI に読ませて、候補の比較や見学の質問づくりにも使えます。</span>'
        . '<span style="display:inline-block;margin-top:6px;font-size:13.5px;font-weight:700;color:var(--teal)">本の中身を見る ▸</span></span></a>';
+    // 本の紹介記事（exbridge.jp）と同じシリーズの本（2026-12-21・ref は kurage-khoudei-<行き先>）
+    echo '<p class="src" style="margin:-4px 0 14px;font-size:13px;line-height:1.7">当社のブログにも書いています: <a href="https://exbridge.jp/vibeblog/2026-12-19-houkago-day-erabikata-wam-opendata-sekkei.html#ref=kurage-khoudei-exbridge-blog">放課後等デイサービスの選び方｜公表データで探すシステムの設計</a>（exbridge.jp）。同じシリーズの本: <a href="https://www.exdirect.net/mind/grouphome#ref=kurage-khoudei-exdirect-grouphome">『障害者グループホームの選び方』</a></p>';
 }
 
 function foot_html() {
