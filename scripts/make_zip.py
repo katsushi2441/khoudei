@@ -27,6 +27,7 @@ FILES = [
     (ROOT / "outputs" / "khoudei_ogp.png", "images/ogp/khoudei.png"),
     (ROOT / "scripts" / "fetch_sfk.py", "scripts/fetch_sfk.py"),
     (ROOT / "scripts" / "build_db.py", "scripts/build_db.py"),
+    (ROOT / "data" / "closed.json", "data/closed.json"),
 ]
 
 # 別製品の文面が混ざっていないか（テキストだけ検査する）
