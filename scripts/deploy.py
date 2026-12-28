@@ -24,6 +24,7 @@ REMOTE = "/web/kurage_exbridge_jp"
 PHP_ONLY = "--php" in sys.argv
 
 FILES = [(f"{ROOT}/php/khoudei.php", f"{REMOTE}/khoudei.php"),
+         (f"{ROOT}/php/khoudei_ours.php", f"{REMOTE}/khoudei_ours.php"),   # 当社の公開先だけで読む部分（配布 ZIP には入れない）
          (f"{ROOT}/php/khoudei_data/.htaccess", f"{REMOTE}/khoudei_data/.htaccess"),
          (f"{ROOT}/outputs/khoudei_ogp.png", f"{REMOTE}/images/ogp/khoudei.png")]
 if not PHP_ONLY:
